@@ -1,0 +1,61 @@
+# A Little Basic  
+   Redis is a data structure server, simply not just a key value store. It provides several data structures like - String, List, Set, Sorted Set & the most important one - hash. Redis almost stores every thing in memory. It provides capabilities like - db replication (master slave architecture), transnational capabilities (pipe-lining), persistance to disk (snapshot & AOF), support for atomic operation, almost all operations in O(1) virtually.  
+
+# Installing Redis
+How to install redis in Ubuntu?  
+1. [Download Latest Stable Redis](http://redis.io/download)  
+2. Extract the file to a directory called: redis at a suitable location.  
+3. cd redis  
+4. make  
+5. make test  
+6. sudo make install  
+7. cd utils  
+8. sudo ./install_server.sh (This will enable redis as a background demon).  
+9. Use **sudo service redis_6379 start, sudo service redis_6379** stop to stop the redis service. 6379 is the default port for redis. OR: issue: **/usr/local/bin/redis-server /path/to/redis.conf** to start redis at a particular port.  
+10. To set Redis to automatically start at boot, run: **sudo update-rc.d redis_6379 defaults**  
+11. Issue the following command to enter into redis cli:  
+**redis-cli -h 127.0.0.1 -p 6379**    **[Format: redis-cli -h host_address -p port_number**] 
+
+_Redis cli is the command line utility through you can input readable text data and play with redis data structures._  
+
+# Important Directories & Locations  
+1. Redis dump location: _/var/lib/redis/6379(port)/dump.rdb (when SAVE / BGSAVE enabled)_  
+2. Configuration Location: _/etc/redis/redis_6379.conf_  
+3. Redis server binary location: _/usr/local/bin/redis-server_  
+4. Redis cli binary location: _/usr/local/bin/redis-cli_  
+5. PID Location: _/var/run/redis_6379.pid_  
+6. Log Location: _/var/log/redis_6379.log_  
+
+# Understanding Redis Configuration File (Administration)  
+1. _bind 127.0.0.1 ::1_ - bind is very important. It secures redis by exposing redis to a specific network interface. bind 127.0.0.1 means that redis will only respond when requesting client share the interface 127.0.0.1 (client running on the same machine). If no bind is explicitly specified in conf, redis will only listen to IPv4 and IPv6 loopback addresses 127.0.0.1 and ::1, and from Unix domain sockets. In public domain, to listen to multiple specific interface, redis can be configured as below:  
+_bind 192.168.1.100 10.0.0.1_  
+2. port 6379 - Specifies the port, if port = 0, redis will not listen to any TCP port.  
+3. save 900 1 - save to disk after 900 sec (15 min) if at least 1 key changed, similarly save 300 10, save 60 10000 are default options. They can be set according to the application need. When save happens, it blocks redis temporarily to accept client connection.  
+4. BGSAVE - creates a parallel process to save data in the background when the criterias match.  
+5. requirepass foobared - needed for security.  
+6. maxclients 10000 - after 10000 clients, redis will throw this error: 'max number of clients reached'  
+7. maxmemory [bytes] 
+8. **MAXMEMORY POLICY** -  
+_volatile-lru_ -> remove the key with an expire set using an LRU algorithm.  
+_allkeys-lru_ -> remove any key according to the LRU algorithm.  
+_volatile-random_ -> remove a random key with an expire set.  
+_allkeys-random_ -> remove a random key, any key.  
+_volatile-ttl_ -> remove the key with the nearest expire time (minor TTL).  
+_noeviction_ -> don't expire at all, just return an error on write operations.  
+With any of the above policies, Redis will return an error on write operations, when there are no suitable keys for eviction.  
+9. maxmemory-samples amount [default 5] ... - redis will pick the specified amount of keys and remove the least recently used among them.   
+10. 2 kind of disk persistance - SAVE/BGSAVE or Append only. Append only can be configured with these 3 options: "no", "everysec", "always".no: don't fsync, just let the OS flush the data when it wants. Faster. always: fsync after every write to the append only log. Slow, Safest. everysec: fsync only one time every second. Compromise.
+GOTCHA! - For Appendonly mode - Lot of Disk I/O when written always for huge transactions, can get redis stalled too. But less chance of loosing huge data. For SAVE/BGSAVE mode, a lot of data can be lost from the last saving time.  
+11. In redis database is identified by its id. Default database id is 0. For switching to a different database say to switch to database 1, type select 1 in the cli. 
+
+# Important Characteristics    
+1. Keys are binary safe (ie. you can use any binary sequence as a key, including empty string).  
+2. Max size of Key / value is 512 MB. Too long keys (eg. even 1kB) are a bad idea, both memory-wise as well as because the lookup of the key in the dataset may require several costly key-comparisons. The shorter the key the less memory it’ll consume, however it’s negligible compared to to the space used by the key object itself and the value object.  
+3. Any binary object like png, jpeg images can be used as keys. Serialized / Encoded objects can be used as keys.  
+4. Key / values are stored as byte arrays for faster retrieval of data & faster network sharing.  
+5. Redis representation of data structures are different from our data structures, so they can consume more memory / cpu but can provide high speed. Redis saves metadata related to keys & values. The metadata has its own overhead. Metadata is basically some pointers / int / char data. So size of metadata depends on architecture of the system also. For 32 bit systems, a pointer is 4 bytes whereas for 64 bits, pointers are of size 8 bytes. So overhead of metadata may increase based on systems used. So redis needs more RAM for storing data in a 64 bit system than the 32 bit one. Hence, RAM consumed by redis doesn't only depend only the data saved, it also depends on internal metadata as well as optimizations used.  
+6. For redis, keys are everything and values are nothing. Redis doesn't care about values (in most cases). So basically values can be anything. Redis doesn’t allow you to query an object’s values. So the flexibility of querying in relational database world is going to be missed in redis. 
+7. Redis doesn't provide auto compression of data as it saves everything in byte array.  
+8. How fast redis is depends on what kind of keys being used? Mostly we will be using small strings as keys. So we can expect a fast redis environment.  
+9. In relational db, we try to minimize the number of queries, db calls. But as redis is non relational db, we might have to make a redundant system and communicate with redis multiple times. But that should be pretty insignificant as redis is very fast.  
+10. Although Redis is single threaded it’s very unlikely that CPU becomes a bottleneck, this is because Redis usually either memory or network bound. For example using pipelining Redis running on an average Linux system can deliver even 500k requests per second, so if an application mainly uses O(N) or O(log(N)) commands it is hardly going to use too much CPU. However, you can maximize CPU usage by starting multiple instances of Redis in the same box and treat them as different servers.
